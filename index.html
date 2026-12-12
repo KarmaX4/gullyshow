@@ -1,0 +1,343 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Nayi Sena Maidan</title>
+<meta name="claude:search" content="An interactive battlefield page for the GullyShow Indian Army follower campaign. A visitor types their Instagram username, picks it from the list, and a cartoon Indian soldier with a red beret marches onto the field beside the lone jawan with the tricolour, facing a huge Pakistani army on the other side. Similar to a name wall or roll call. Goal counter toward 1,00,000 sainik.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap">
+<style>
+/* Layout: field (9:16 canvas, same art as the reel) on the left, search + roll on the right; stacks with search first on phones. */
+:root{
+  --bg:#1b100a; --panel:#2a190f; --panel2:#35210f; --fg:#f7ebd8; --muted:#bda88d; --line:#4a3220;
+  --saffron:#ff9933; --gold:#ffcd3c; --green:#138808; --blue:#0095f6;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.45;
+  padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1040px;margin:0 auto;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.head{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+h1{margin:0;font-weight:900;font-size:clamp(26px,5vw,38px);letter-spacing:-.02em;text-wrap:balance}
+h1 em{font-style:normal;color:var(--saffron)}
+.sub{color:var(--muted);margin:0}
+.panel{order:1;display:flex;flex-direction:column;gap:14px;min-width:0}
+.field{order:2;min-width:0}
+@media(min-width:860px){
+  .wrap{grid-template-columns:minmax(0,1fr) 400px;align-items:start}
+  .field{order:1;grid-row:2} .panel{order:2;grid-row:2}
+}
+.stage{position:relative;width:100%;max-width:520px;margin:0 auto;border-radius:14px;overflow:hidden;background:#7a4b2a;box-shadow:0 0 0 1px var(--line)}
+canvas{display:block;width:100%;aspect-ratio:9/16;max-height:calc(100vh - 150px);margin:0 auto;touch-action:manipulation;cursor:pointer}
+.hud{position:absolute;left:0;right:0;top:0;padding:12px 14px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.chip{align-self:center;background:var(--saffron);color:#fff;font-weight:900;border-radius:99px;padding:5px 14px;font-size:14px;font-variant-numeric:tabular-nums;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.bar{height:10px;border-radius:99px;background:rgba(20,12,8,.7);outline:1px solid rgba(255,255,255,.35);overflow:hidden}
+.bar i{display:block;height:100%;width:1%;min-width:6px;background:var(--saffron);border-radius:99px;transition:width .5s}
+.vs{position:absolute;left:0;right:0;bottom:12px;text-align:center;pointer-events:none;font-weight:800;font-size:12px;color:#fff;text-shadow:0 1px 3px #000}
+.vs b{color:var(--gold)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+label{font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+.sbox{display:flex;gap:8px}
+input[type=search]{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--fg);background:#150b06;border:2px solid var(--line);border-radius:10px;padding:12px 12px}
+input[type=search]::placeholder{color:#8d7861}
+input[type=search]:focus-visible,button:focus-visible,.res:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:10px;padding:11px 14px;background:var(--saffron);color:#2b1204}
+button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+.res-list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.res{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--panel2);color:var(--fg);padding:10px 12px;border-radius:10px;font-weight:600;border:1px solid transparent}
+.res:hover{border-color:var(--saffron)}
+.res .n{flex:1;min-width:0;overflow-wrap:anywhere}
+.badge{font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px;background:var(--gold);color:#3a2100;white-space:nowrap}
+.badge.in{background:var(--green);color:#fff}
+.msg{min-height:22px;margin:0;color:var(--muted)}
+.msg b{color:var(--fg)}
+.msg a{color:var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.stat{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.stat b{font-size:22px;font-weight:900;color:var(--saffron)}
+.empty{color:var(--muted);padding:6px 2px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="head">
+    <h1>Nayi <em>Sena</em> Maidan</h1>
+    <p class="sub">Apna Instagram username dhoondo. Aapka sainik maidan mein utrega.</p>
+  </header>
+
+  <main class="field">
+    <div class="stage">
+      <canvas id="cv" width="1080" height="1920" aria-label="Maidan: ek taraf Pakistan ki fauj, doosri taraf hamara jawan aur nayi sena"></canvas>
+      <div class="hud">
+        <div class="chip" id="chip">NAYE SAINIK: 0</div>
+        <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+      </div>
+      <div class="vs"><b>1,00,000</b> PAKISTAN ARMY &nbsp;vs&nbsp; <b>BHARAT</b></div>
+    </div>
+  </main>
+
+  <aside class="panel">
+    <section class="card">
+      <label for="q">Apna username likho</label>
+      <div class="sbox">
+        <input id="q" type="search" placeholder="@username" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      </div>
+      <ul class="res-list" id="res" aria-live="polite"></ul>
+      <p class="msg" id="msg" aria-live="polite">Username type karte hi list aayegi. Apna naam chuniye.</p>
+    </section>
+
+    <section class="card">
+      <div class="stat"><span>Maidan mein sainik</span><b id="cnt">0</b></div>
+      <div class="row">
+        <button id="top3">Top 3 bulao</button>
+        <button id="all" class="ghost">Poori sena bulao</button>
+        <button id="clear" class="ghost">Maidan khali karo</button>
+      </div>
+      <p class="note">Sainik par tap karo to uska naam dikhega. Sena mein judne ke liye <a href="https://www.instagram.com/gullyshow/" target="_blank" rel="noopener">@gullyshow</a> ko follow karo.</p>
+    </section>
+  </aside>
+</div>
+
+<script>
+(function(){
+  var W=1080,H=1920,GOAL=100000;
+  var HERO={x:800,y:1175,h:150}, SH=46, POLE=892;
+  var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  var $=function(id){return document.getElementById(id)};
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var names=[], img={}, slots=[], army=[], inArmy={}, hover=-1, focus=null, nextSlot=0;
+  var cam={z:1,cx:W/2,cy:H/2}, last=0, dust=[], k=1, dpr=1;
+
+  function loadImg(src){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=rej;i.src=src})}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+  /* ---- formation slots: grow outward from the jawan, same idea as the reel ---- */
+  (function(){
+    var gx=23,gy=20,y=150,row=0,pts=[];
+    while(y<1900){
+      var x=561+(row%2?gx/2:0);
+      while(x<1040){
+        var inHero=(x>715&&x<925&&y>990&&y<1215);
+        if(!inHero) pts.push({x:x,y:y});
+        x+=gx;
+      }
+      y+=gy;row++;
+    }
+    pts.sort(function(a,b){return Math.hypot(a.x-HERO.x,(a.y-HERO.y)/1.35)-Math.hypot(b.x-HERO.x,(b.y-HERO.y)/1.35)});
+    slots=pts;
+  })();
+
+  /* ---- canvas sizing ---- */
+  function fit(){
+    var r=cv.getBoundingClientRect(); if(!r.width) return;
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.width*dpr*16/9);
+    k=r.width/W;
+  }
+  window.addEventListener('resize',fit);
+
+  function ease(p){p=Math.max(0,Math.min(1,p));return p*p*(3-2*p)}
+  function eout(p){p=Math.max(0,Math.min(1,p));return 1-Math.pow(1-p,3)}
+
+  /* ---- enlist ---- */
+  function enlist(i,opts){
+    opts=opts||{};
+    var key=opts.preview?'p:'+opts.label:'n:'+i;
+    if(inArmy[key]){ if(opts.focus) doFocus(inArmy[key]); return inArmy[key]; }
+    if(nextSlot>=slots.length) return null;
+    var now=performance.now()/1000;
+    var e={key:key,i:i,label:opts.label||('@'+names[i]),rank:(i>=0&&i<3)?i+1:0,slot:nextSlot++,t0:now+(opts.delay||0),dur:reduce?0.01:(opts.dur||1.6),mine:!!opts.mine,preview:!!opts.preview,landed:false};
+    army.push(e); inArmy[key]=e;
+    if(opts.focus) doFocus(e);
+    update();
+    return e;
+  }
+  function doFocus(e){
+    var now=performance.now()/1000;
+    focus={e:e,until:now+(reduce?0.5:3.4),mine:true};
+  }
+  function update(){
+    var n=army.length;
+    $('cnt').textContent=n; $('chip').textContent='NAYE SAINIK: '+n;
+    $('fill').style.width=Math.max(1,Math.min(100,n/GOAL*100*12))+'%'; /* bar widened x12 so early progress is visible */
+    renderRes();
+  }
+
+  /* ---- search ---- */
+  var q=$('q'), resEl=$('res'), msg=$('msg');
+  function norm(s){return s.toLowerCase().replace(/^@+/,'').replace(/\s+/g,'')}
+  function matches(){
+    var s=norm(q.value); if(!s) return [];
+    var a=[],b=[];
+    for(var i=0;i<names.length;i++){var n=names[i].toLowerCase(); var at=n.indexOf(s); if(at===0)a.push(i); else if(at>0)b.push(i)}
+    return a.concat(b).slice(0,8);
+  }
+  function renderRes(){
+    var s=norm(q.value), m=matches(), h='';
+    if(!s){resEl.innerHTML='';return}
+    for(var j=0;j<m.length;j++){
+      var i=m[j], inn=!!inArmy['n:'+i];
+      h+='<li><button type="button" class="res" data-i="'+i+'"><span class="n">@'+esc(names[i])+'</span>'+
+        (i<3?'<span class="badge">TOP '+(i+1)+'</span>':'')+
+        (inn?'<span class="badge in">MAIDAN MEIN</span>':'')+'</button></li>';
+    }
+    resEl.innerHTML=h;
+    if(!m.length){
+      msg.innerHTML='<b>@'+esc(s)+'</b> abhi list mein nahi hai. <a href="https://www.instagram.com/gullyshow/" target="_blank" rel="noopener">@gullyshow</a> ko follow karo, agli video mein naam aayega. <button type="button" class="ghost" id="prev" style="margin-top:8px">Phir bhi preview dekho</button>';
+    } else if(!inArmy['n:'+m[0]]) {
+      msg.textContent='Apna naam chuniye ya Enter dabaiye.';
+    }
+  }
+  q.addEventListener('input',renderRes);
+  q.addEventListener('keydown',function(ev){if(ev.key==='Enter'){var m=matches(); if(m.length) pick(m[0])}});
+  resEl.addEventListener('click',function(ev){var b=ev.target.closest('.res'); if(b) pick(+b.getAttribute('data-i'))});
+  msg.addEventListener('click',function(ev){
+    if(ev.target.id==='prev'){var s=norm(q.value); if(s){enlist(-1,{label:'@'+s+' (preview)',preview:true,mine:true,focus:true}); msg.innerHTML='Ye sirf aapka <b>preview</b> hai. Asli sainik tabhi banega jab aap follow karoge aur agli video mein naam aayega.'}}
+  });
+  function pick(i){
+    var was=!!inArmy['n:'+i];
+    var e=enlist(i,{mine:true,focus:true});
+    if(e) e.mine=true;
+    msg.innerHTML=was?'<b>@'+esc(names[i])+'</b> pehle se maidan mein hai.':'<b>@'+esc(names[i])+'</b> sena mein shamil! Aap sainik number <b>'+army.length+'</b> hain. Jai Hind!';
+    renderRes();
+  }
+  $('top3').addEventListener('click',function(){for(var i=0;i<3&&i<names.length;i++) enlist(i,{delay:i*0.35}); msg.textContent='Sabse pehle judne wale 3 sainik maidan mein aa gaye.'});
+  $('all').addEventListener('click',function(){var d=0;for(var i=0;i<names.length;i++){if(!inArmy['n:'+i]){enlist(i,{delay:d,dur:1.3});d+=0.05}} msg.textContent='Poori sena maidan mein aa rahi hai.'});
+  $('clear').addEventListener('click',function(){army=[];inArmy={};nextSlot=0;focus=null;dust=[];update();msg.textContent='Maidan khali. Apna username dhoondo.'});
+
+  /* ---- pointer: tap a soldier to see its name ---- */
+  function toWorld(ev){
+    var r=cv.getBoundingClientRect();
+    var sx=(ev.clientX-r.left)/r.width*W, sy=(ev.clientY-r.top)/r.height*H;
+    return {x:cam.cx+(sx-W/2)/cam.z,y:cam.cy+(sy-H/2)/cam.z};
+  }
+  function hit(p){
+    var best=-1,by=-1;
+    for(var j=0;j<army.length;j++){
+      var e=army[j]; if(!e.landed) continue; var s=slots[e.slot];
+      if(Math.abs(p.x-s.x)<SH*0.4 && p.y<s.y+4 && p.y>s.y-SH*1.05 && s.y>by){best=j;by=s.y}
+    }
+    return best;
+  }
+  cv.addEventListener('pointermove',function(ev){hover=hit(toWorld(ev))});
+  cv.addEventListener('pointerleave',function(){hover=-1});
+  cv.addEventListener('click',function(ev){var j=hit(toWorld(ev)); if(j>=0) doFocus(army[j])});
+
+  /* ---- drawing ---- */
+  function tag(text,x,y,fs,gold){
+    ctx.font='700 '+fs+'px Inter,system-ui,sans-serif';
+    var w=ctx.measureText(text).width+fs*0.9, h=fs*1.5, r=h/2, x0=x-w/2, y0=y-h;
+    ctx.fillStyle=gold?'#ffcd3c':'#ffffff';
+    ctx.beginPath();ctx.moveTo(x0+r,y0);ctx.arcTo(x0+w,y0,x0+w,y0+h,r);ctx.arcTo(x0+w,y0+h,x0,y0+h,r);ctx.arcTo(x0,y0+h,x0,y0,r);ctx.arcTo(x0,y0,x0+w,y0,r);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#241407';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y0+h/2+fs*0.04);
+  }
+  function sprite(im,x,y,h,alpha){
+    var w=im.width*h/im.height; if(alpha!=null)ctx.globalAlpha=alpha;
+    ctx.drawImage(im,x-w/2,y-h,w,h); ctx.globalAlpha=1;
+  }
+  function flag(px,py,fw,fh,t){
+    var strip=3,cols=['#ff9933','#ffffff','#138808'];
+    function off(u){return Math.sin(u*6.5-t*6)*fh*0.08*u+u*fh*0.1}
+    for(var x=0;x<fw;x+=strip){
+      var u=x/fw,o=off(u),sh=1-0.18*(0.5+0.5*Math.cos(u*6.5-t*6))*u;
+      for(var c=0;c<3;c++){
+        ctx.fillStyle=cols[c]; ctx.fillRect(px+x,py+o+c*fh/3,strip+1,fh/3+1);
+        if(sh<1){ctx.fillStyle='rgba(0,0,0,'+(1-sh)+')';ctx.fillRect(px+x,py+o+c*fh/3,strip+1,fh/3+1)}
+      }
+    }
+    var cx=px+fw/2,cy=py+off(.5)+fh/2,cr=fh/7.5;
+    ctx.strokeStyle='#000080';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,cy,cr,0,6.283);ctx.stroke();
+    for(var a=0;a<24;a++){var g=a*Math.PI/12;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+cr*Math.cos(g),cy+cr*Math.sin(g));ctx.lineWidth=.6;ctx.stroke()}
+  }
+
+  function frame(ts){
+    var t=ts/1000, dt=Math.min(0.05,t-last||0.016); last=t;
+    if(!img.bg){requestAnimationFrame(frame);return}
+    // camera
+    var tz=1,tx=W/2,ty=H/2;
+    if(focus&&t<focus.until){
+      var s=slots[focus.e.slot]; tz=reduce?1:2.7; tx=s.x; ty=s.y-SH*0.6;
+    } else focus=null;
+    var f=1-Math.exp(-dt*(reduce?30:4.5));
+    cam.z+=(tz-cam.z)*f; cam.cx+=(tx-cam.cx)*f; cam.cy+=(ty-cam.cy)*f;
+    var hx=W/2/cam.z, hy=H/2/cam.z;
+    cam.cx=Math.max(hx,Math.min(W-hx,cam.cx)); cam.cy=Math.max(hy,Math.min(H-hy,cam.cy));
+    var S=cv.width/W;
+    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.setTransform(S*cam.z,0,0,S*cam.z,S*(W/2-cam.cx*cam.z),S*(H/2-cam.cy*cam.z));
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(img.bg,0,0,W,H);
+
+    // collect drawables
+    var items=[{y:HERO.y,hero:true}];
+    for(var j=0;j<army.length;j++){
+      var e=army[j], p=(t-e.t0)/e.dur;
+      if(p<0) continue;
+      var s2=slots[e.slot], y=s2.y, x=s2.x, a=1, pop=1;
+      if(p<1){
+        var startY=Math.min(H+90,s2.y+420), q=eout(p);
+        y=startY+(s2.y-startY)*q; x=s2.x+Math.sin(p*18)*1.2; a=Math.min(1,p*5);
+        y-=Math.abs(Math.sin(p*Math.PI*6))*4*(1-p);
+      } else if(!e.landed){
+        e.landed=true;
+        for(var d=0;d<7;d++){var an=d/7*6.283;dust.push({x:s2.x,y:s2.y,vx:Math.cos(an)*14,vy:Math.sin(an)*5,t:t})}
+      } else {
+        var lp=(t-e.t0-e.dur); pop=1-0.1*Math.exp(-lp*9)*Math.cos(lp*28);
+      }
+      items.push({y:y,e:e,j:j,x:x,a:a,pop:pop,ey:s2.y});
+    }
+    items.sort(function(a,b){return a.y-b.y});
+    var tags=[];
+    var fs=13/(k*cam.z);
+    for(var m=0;m<items.length;m++){
+      var it=items[m];
+      if(it.hero){
+        // pole + flag + jawan
+        var pb=HERO.y, pt=HERO.y-235;
+        ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(POLE,pb,8,3,0,0,6.283);ctx.fill();
+        ctx.fillStyle='#55412f';ctx.fillRect(POLE-2,pt,4,pb-pt);
+        ctx.fillStyle='#dcb43c';ctx.beginPath();ctx.arc(POLE,pt-3,4,0,6.283);ctx.fill();
+        flag(POLE+2,pt,100,66,t);
+        sprite(army.length?img.sal:img.ind,HERO.x,HERO.y+1,HERO.h*(1+0.012*Math.sin(t*2.6)));
+        continue;
+      }
+      var e2=it.e;
+      var isF=focus&&focus.e===e2&&t<focus.until;
+      if(e2.mine||isF){
+        var pul=0.5+0.5*Math.sin(t*5);
+        var g=ctx.createRadialGradient(it.x,it.ey,2,it.x,it.ey,SH*0.9);
+        g.addColorStop(0,'rgba(255,205,60,'+(0.55+0.25*pul)+')');g.addColorStop(1,'rgba(255,205,60,0)');
+        ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(it.x,it.ey,SH*0.9,SH*0.3,0,0,6.283);ctx.fill();
+      }
+      sprite(e2.preview?img.ind:img.ind,it.x,it.y,SH*it.pop,it.a);
+      if(e2.landed&&(e2.mine||isF||it.j===hover||(e2.rank&&(cam.z>1.5||army.length<8)))) tags.push({e:e2,x:it.x,y:it.ey-SH*1.04});
+    }
+    // dust
+    for(var d2=dust.length-1;d2>=0;d2--){
+      var u=dust[d2],age=t-u.t; if(age>0.6){dust.splice(d2,1);continue}
+      ctx.fillStyle='rgba(215,175,130,'+(0.5*(1-age/0.6))+')';
+      ctx.beginPath();ctx.ellipse(u.x+u.vx*age*1.6,u.y+u.vy*age*1.6-3,5+age*8,3+age*3,0,0,6.283);ctx.fill();
+    }
+    // tags on top
+    for(var n=0;n<tags.length;n++){
+      var tg=tags[n]; var label=tg.e.label; if(tg.e.rank&&!tg.e.mine) label='#'+tg.e.rank+'  '+label;
+      tag(label,tg.x,tg.y,fs,tg.e.mine||tg.e.rank);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---- boot ---- */
+  Promise.all([
+    fetch('names.json').then(function(r){return r.json()}),
+    loadImg('bg.jpg'),loadImg('ind.png'),loadImg('sal.png'),
+    (document.fonts&&document.fonts.load?document.fonts.load('700 14px Inter').catch(function(){}):Promise.resolve())
+  ]).then(function(r){
+    names=r[0];img.bg=r[1];img.ind=r[2];img.sal=r[3];
+    fit(); renderRes(); update();
+  }).catch(function(){msg.textContent='Maidan load nahi hua. Page dobara kholiye.'});
+  fit(); requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
